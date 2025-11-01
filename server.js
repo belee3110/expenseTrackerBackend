@@ -28,6 +28,17 @@ app.get("/", (req, res) => res.send("Expense Tracker API is running..."));
 
 const PORT = process.env.PORT || 5000;
 
+console.log({
+  
+  APP_PORT: process.env.APP_PORT,
+  DB_HOST: process.env.DB_HOST,
+  DB_USER: process.env.DB_USER,
+  DB_NAME: process.env.DB_NAME,
+  DB_PASSWORD: process.env.DB_PASSWORD ? "***SET***" : "***MISSING***",
+  JWT_SECRET: process.env.JWT_SECRET ? "***SET***" : "***MISSING***",
+  MAIL_USER: process.env.MAIL_USER ? "***SET***" : "***MISSING***",
+});
+
 const startServer = async () => {
   try {
     const connection = await pool.getConnection();
