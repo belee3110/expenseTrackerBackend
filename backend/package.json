@@ -5,7 +5,8 @@
   "main": "server.js",
   "scripts": {
     "test": "jest",
-    "start": "dotenv -e env/dev.env node server.js"
+    "start": "dotenv -e env/dev.env node server.js",
+    "prod": "dotenv -e env/prod.env node server.js"
   },
   "keywords": [],
   "author": "",

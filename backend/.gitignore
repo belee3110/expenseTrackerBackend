@@ -3,7 +3,7 @@ node_modules/
 
 # Environment files
 .env
-*.env
+.gitkeep
 dev.env
 prod.env
 
