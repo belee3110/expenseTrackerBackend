@@ -24,7 +24,7 @@ app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.use("/api", appRoutes);
 
 // Health check
-app.get("/", (req, res) => res.send("Expense Tracker API is running..."));
+app.get("/", (req, res) => res.send("Expense Tracker API is working perfectly"));
 
 const PORT = process.env.PORT || 5000;
 
