@@ -19,11 +19,8 @@ const allowedOrigins = [
   "http://localhost:4173",       // Vite local preview
   FRONTEND_URL,                  // Production (from env)
   "https://hopper.proxy.rlwy.net",  // Railway frontend
-  "http://hopper.proxy.rlwy.net",   // HTTP fallback
+  "http://hopper.proxy.rlwy.net:58368",   // HTTP fallback
 ];
-
-// ✅ Middleware
-app.use(express.json());
 
 // ✅ Enhanced CORS setup with debug logs
 app.use(
@@ -42,6 +39,11 @@ app.use(
     credentials: true,
   })
 );
+
+// ✅ Middleware
+app.use(express.json());
+
+
 
 // ✅ Swagger Docs
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
