@@ -57,14 +57,14 @@ async function createGroup({ groupName, type, userId, startDate = null, endDate 
 
     // Check duplicate group name
     const [duplicate] = await connection.query(
-      `SELECT groupId FROM groupList WHERE name = ? AND createdBy = ?`,
+      `SELECT groupId FROM grouplist WHERE name = ? AND createdBy = ?`,
       [groupName, userId]
     );
     if (duplicate.length) throw new Error("You already have a group with this name");
 
     // Insert group
     await connection.query(
-      `INSERT INTO groupList (groupId, name, type, startDate, endDate, createdBy, createdAt)
+      `INSERT INTO grouplist (groupId, name, type, startDate, endDate, createdBy, createdAt)
        VALUES (?, ?, ?, ?, ?, ?, NOW())`,
       [groupId, groupName, type, dbStartDate, dbEndDate, userId]
     );
@@ -98,7 +98,7 @@ async function createGroup({ groupName, type, userId, startDate = null, endDate 
  */
 async function updateGroupById(groupId, newName, newType, startDate, endDate, userId) {
   const [existing] = await pool.query(
-    `SELECT * FROM groupList WHERE groupId = ? AND createdBy = ?`,
+    `SELECT * FROM grouplist WHERE groupId = ? AND createdBy = ?`,
     [groupId, userId]
   );
   if (!existing[0]) throw new Error("Not authorized or group not found");
@@ -107,7 +107,7 @@ async function updateGroupById(groupId, newName, newType, startDate, endDate, us
 
   if (newName && newName !== oldData.name) {
     const [dup] = await pool.query(
-      `SELECT groupId FROM groupList WHERE name = ? AND createdBy = ? AND groupId != ?`,
+      `SELECT groupId FROM grouplist WHERE name = ? AND createdBy = ? AND groupId != ?`,
       [newName, userId, groupId]
     );
     if (dup.length) throw new Error("You already have a group with this name");
@@ -118,7 +118,7 @@ async function updateGroupById(groupId, newName, newType, startDate, endDate, us
   const dbEndDate = endDate ? endDate.split('T')[0] : null;
 
   await pool.query(
-    `UPDATE groupList
+    `UPDATE grouplist
      SET name = IFNULL(?, name),
          type = IFNULL(?, type),
          startDate = ?,
@@ -127,7 +127,7 @@ async function updateGroupById(groupId, newName, newType, startDate, endDate, us
     [newName, newType, dbStartDate, dbEndDate, groupId]
   );
 
-  const [updated] = await pool.query(`SELECT * FROM groupList WHERE groupId = ?`, [groupId]);
+  const [updated] = await pool.query(`SELECT * FROM grouplist WHERE groupId = ?`, [groupId]);
   return { oldData, newData: updated[0] };
 }
 /**
@@ -150,7 +150,7 @@ async function getGroupsByUser(userId, page = 1, search = "") {
       u.firstName AS createdByFirstName,
       u.lastName AS createdByLastName,
       COALESCE(SUM(e.amount), 0) AS totalExpense
-    FROM groupList g
+    FROM grouplist g
     JOIN groupUser gm ON g.groupId = gm.groupId
     JOIN user u ON g.createdBy = u.userId
     LEFT JOIN expense e ON g.groupId = e.groupId
@@ -168,7 +168,7 @@ async function getGroupsByUser(userId, page = 1, search = "") {
 
   const [countRows] = await pool.query(
     `SELECT COUNT(*) AS total
-     FROM groupList g
+     FROM grouplist g
      JOIN groupUser gm ON g.groupId = gm.groupId
      WHERE gm.userId = ?
      ${search.trim() ? "AND g.name LIKE ?" : ""}`,
@@ -222,7 +222,7 @@ async function getGroupById(groupId, userId) {
        u.firstName AS createdByFirstName,
        u.lastName AS createdByLastName,
        COALESCE(SUM(e.amount),0) AS totalExpense
-     FROM groupList g
+     FROM grouplist g
      JOIN user u ON g.createdBy = u.userId
      LEFT JOIN expense e ON g.groupId = e.groupId
      WHERE g.groupId = ?
@@ -238,12 +238,12 @@ async function getGroupById(groupId, userId) {
  */
 async function deleteGroupById(groupId, userId) {
   const [existing] = await pool.query(
-    `SELECT * FROM groupList WHERE groupId = ? AND createdBy = ?`,
+    `SELECT * FROM grouplist WHERE groupId = ? AND createdBy = ?`,
     [groupId, userId]
   );
   if (!existing[0]) throw new Error("Not authorized or group not found");
 
-  await pool.query(`DELETE FROM groupList WHERE groupId = ?`, [groupId]);
+  await pool.query(`DELETE FROM grouplist WHERE groupId = ?`, [groupId]);
   return existing[0];
 }
 
