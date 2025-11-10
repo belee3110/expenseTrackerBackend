@@ -157,7 +157,7 @@ async function addExpense({
     for (let s of splits) {
       const balance = s.userId === paidBy ? 0 : s.amount;
       await conn.query(
-        `INSERT INTO expenseUser (id, expenseId, userId, amount, percentage, splitValue, balance)
+        `INSERT INTO expenseuser (id, expenseId, userId, amount, percentage, splitValue, balance)
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
         [uuidv4(), expenseId, s.userId, s.amount, s.percentage, s.splitValue || 0, balance]
       );
@@ -212,13 +212,13 @@ async function updateExpense({
       [title, description, amount, expenseType, paidBy, splitType, expenseDate, expenseId]
     );
 
-    await conn.query(`DELETE FROM expenseUser WHERE expenseId=?`, [expenseId]);
+    await conn.query(`DELETE FROM expenseuser WHERE expenseId=?`, [expenseId]);
 
     const splits = await calculateSplits(conn, expense.groupId, amount, splitType, splitDetails);
     for (let s of splits) {
       const balance = s.userId === paidBy ? 0 : s.amount;
       await conn.query(
-        `INSERT INTO expenseUser (id, expenseId, userId, amount, percentage, splitValue, balance)
+        `INSERT INTO expenseuser (id, expenseId, userId, amount, percentage, splitValue, balance)
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
         [uuidv4(), expenseId, s.userId, s.amount, s.percentage, s.splitValue || 0, balance]
       );
@@ -245,7 +245,7 @@ async function deleteExpense(expenseId) {
     const [[expense]] = await conn.query(`SELECT groupId FROM expense WHERE expenseId = ?`, [expenseId]);
     if (!expense) throw new Error("Expense not found");
 
-    await conn.query(`DELETE FROM expenseUser WHERE expenseId=?`, [expenseId]);
+    await conn.query(`DELETE FROM expenseuser WHERE expenseId=?`, [expenseId]);
     await conn.query(`DELETE FROM expense WHERE expenseId=?`, [expenseId]);
 
     await conn.commit();
@@ -305,7 +305,7 @@ async function getExpensesByGroupId(groupId, page = 1, limit = 10, search = "") 
 
       const [splits] = await conn.query(
         `SELECT ep.userId, u.firstName, u.lastName, ep.amount, ep.percentage, ep.splitValue, ep.balance
-         FROM expenseUser ep
+         FROM expenseuser ep
          JOIN user u ON ep.userId = u.userId
          WHERE ep.expenseId = ?`,
         [exp.expenseId]
@@ -355,7 +355,7 @@ async function getExpenseUsers(expenseId) {
 
     const [splits] = await conn.query(
       `SELECT ep.userId, u.firstName, u.lastName, ep.amount, ep.percentage, ep.splitValue, ep.balance
-       FROM expenseUser ep
+       FROM expenseuser ep
        JOIN user u ON ep.userId = u.userId
        WHERE ep.expenseId=?`,
       [expenseId]
@@ -386,15 +386,15 @@ async function getGroupExpenseSummary(groupId) {
       `SELECT e.expenseId, e.amount FROM expense e WHERE e.groupId = ?`,
       [groupId]
     );
-    const [expenseUsers] = await conn.query(
-      `SELECT ep.userId, ep.amount FROM expenseUser ep JOIN expense e ON ep.expenseId = e.expenseId WHERE e.groupId = ?`,
+    const [expenseusers] = await conn.query(
+      `SELECT ep.userId, ep.amount FROM expenseuser ep JOIN expense e ON ep.expenseId = e.expenseId WHERE e.groupId = ?`,
       [groupId]
     );
 
     const totalGroupExpense = expenses.reduce((sum, e) => sum + parseFloat(e.amount), 0);
 
     const perMember = {};
-    for (let eu of expenseUsers) {
+    for (let eu of expenseusers) {
       if (!perMember[eu.userId]) perMember[eu.userId] = 0;
       perMember[eu.userId] += parseFloat(eu.amount);
     }
