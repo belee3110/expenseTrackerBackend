@@ -26,7 +26,7 @@ async function addgroupuser(groupId, invitedEmail, invitedBy) {
 
   // Check if already invited
   const [existing] = await pool.query(
-    "SELECT * FROM groupUser WHERE groupId = ? AND invitedEmail = ?",
+    "SELECT * FROM groupuser WHERE groupId = ? AND invitedEmail = ?",
     [groupId, invitedEmail]
   );
   if (existing.length > 0) throw new Error("User already invited");
@@ -66,7 +66,7 @@ async function addgroupuser(groupId, invitedEmail, invitedBy) {
   const groupUserId = uuidv7();
 
   await pool.query(
-    `INSERT INTO groupUser 
+    `INSERT INTO groupuser 
       (groupUserId, groupId, invitedEmail, invitedBy, userId, status, role, invitedAt)
       VALUES (?, ?, ?, ?, ?, 'pending', 'user', NOW())`,
     [groupUserId, groupId, invitedEmail, invitedBy, userId]
@@ -110,7 +110,7 @@ async function respondToInvite(groupUserId, status) {
   if (!["accepted", "rejected"].includes(status)) throw new Error("Invalid status");
 
   const [rows] = await pool.query(
-    "SELECT groupUserId, userId, invitedEmail FROM groupUser WHERE groupUserId = ?",
+    "SELECT groupUserId, userId, invitedEmail FROM groupuser WHERE groupUserId = ?",
     [groupUserId]
   );
   if (!rows[0]) throw new Error("Invitation not found");
@@ -125,14 +125,14 @@ async function respondToInvite(groupUserId, status) {
     if (userRows.length > 0) {
       userId = userRows[0].userId;
       await pool.query(
-        "UPDATE groupUser SET userId = ? WHERE groupUserId = ?",
+        "UPDATE groupuser SET userId = ? WHERE groupUserId = ?",
         [userId, groupUserId]
       );
     }
   }
 
   await pool.query(
-    "UPDATE groupUser SET status = ?, joinedAt = IF(?='accepted', NOW(), NULL) WHERE groupUserId = ?",
+    "UPDATE groupuser SET status = ?, joinedAt = IF(?='accepted', NOW(), NULL) WHERE groupUserId = ?",
     [status, status, groupUserId]
   );
 
@@ -145,7 +145,7 @@ async function respondToInvite(groupUserId, status) {
 async function removegroupuser(groupUserId, requesterId) {
   const [rows] = await pool.query(
     `SELECT g.createdBy 
-     FROM groupUser gu 
+     FROM groupuser gu 
      JOIN groupList g ON gu.groupId = g.groupId 
      WHERE gu.groupUserId = ?`,
     [groupUserId]
@@ -153,7 +153,7 @@ async function removegroupuser(groupUserId, requesterId) {
   if (!rows[0]) throw new Error("Member not found");
   if (rows[0].createdBy !== requesterId) throw new Error("Only group creator can remove member");
 
-  await pool.query("DELETE FROM groupUser WHERE groupUserId = ?", [groupUserId]);
+  await pool.query("DELETE FROM groupuser WHERE groupUserId = ?", [groupUserId]);
   return { message: "Member removed successfully", groupUserId };
 }
 
@@ -163,7 +163,7 @@ async function removegroupuser(groupUserId, requesterId) {
 async function updateMember(groupUserId, role, status, requesterId) {
   const [rows] = await pool.query(
     `SELECT g.createdBy 
-     FROM groupUser gu 
+     FROM groupuser gu 
      JOIN groupList g ON gu.groupId = g.groupId 
      WHERE gu.groupUserId = ?`,
     [groupUserId]
@@ -172,7 +172,7 @@ async function updateMember(groupUserId, role, status, requesterId) {
   if (rows[0].createdBy !== requesterId) throw new Error("Not authorized");
 
   await pool.query(
-    "UPDATE groupUser SET role = IFNULL(?, role), status = IFNULL(?, status) WHERE groupUserId = ?",
+    "UPDATE groupuser SET role = IFNULL(?, role), status = IFNULL(?, status) WHERE groupUserId = ?",
     [role, status, groupUserId]
   );
 
@@ -200,7 +200,7 @@ async function getgroupusers(groupId, page = 1, search = "") {
       u.lastName,
       u.email AS userEmail,
       g.createdBy
-    FROM groupUser gu
+    FROM groupuser gu
     LEFT JOIN user u ON gu.userId = u.userId
     JOIN groupList g ON gu.groupId = g.groupId
     WHERE gu.groupId = ?
@@ -255,7 +255,7 @@ async function getInvitesForUser(userId, email) {
         u.email AS invitedByEmail,
         gu.invitedAt,
         gu.joinedAt
-     FROM groupUser gu
+     FROM groupuser gu
      LEFT JOIN groupList g ON gu.groupId = g.groupId
      LEFT JOIN user u ON gu.invitedBy = u.userId
      WHERE gu.userId = ? OR gu.invitedEmail = ?
