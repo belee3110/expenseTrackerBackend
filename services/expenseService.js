@@ -46,7 +46,7 @@ async function logActivity({
 // ============================================================
 async function calculateSplits(conn, groupId, amount, splitType, splitDetails) {
   const [members] = await conn.query(
-    `SELECT userId FROM groupUser WHERE groupId = ? AND status='accepted'`,
+    `SELECT userId FROM groupuser WHERE groupId = ? AND status='accepted'`,
     [groupId]
   );
   if (!members.length) throw new Error("No group members found");
