@@ -69,9 +69,9 @@ async function createGroup({ groupName, type, userId, startDate = null, endDate 
       [groupId, groupName, type, dbStartDate, dbEndDate, userId]
     );
 
-    // Add creator as admin in groupUser
+    // Add creator as admin in groupuser
     await connection.query(
-      `INSERT INTO groupUser (groupUserId, groupId, userId, invitedEmail, invitedBy, status, role, joinedAt)
+      `INSERT INTO groupuser (groupuserId, groupId, userId, invitedEmail, invitedBy, status, role, joinedAt)
        VALUES (?, ?, ?, NULL, ?, 'accepted', 'admin', NOW())`,
       [uuidv7(), groupId, userId, userId]
     );
@@ -151,7 +151,7 @@ async function getGroupsByUser(userId, page = 1, search = "") {
       u.lastName AS createdByLastName,
       COALESCE(SUM(e.amount), 0) AS totalExpense
     FROM grouplist g
-    JOIN groupUser gm ON g.groupId = gm.groupId
+    JOIN groupuser gm ON g.groupId = gm.groupId
     JOIN user u ON g.createdBy = u.userId
     LEFT JOIN expense e ON g.groupId = e.groupId
     WHERE gm.userId = ?
@@ -169,7 +169,7 @@ async function getGroupsByUser(userId, page = 1, search = "") {
   const [countRows] = await pool.query(
     `SELECT COUNT(*) AS total
      FROM grouplist g
-     JOIN groupUser gm ON g.groupId = gm.groupId
+     JOIN groupuser gm ON g.groupId = gm.groupId
      WHERE gm.userId = ?
      ${search.trim() ? "AND g.name LIKE ?" : ""}`,
     params
@@ -204,7 +204,7 @@ async function getGroupsByUser(userId, page = 1, search = "") {
  */
 async function getGroupById(groupId, userId) {
   const [membership] = await pool.query(
-    `SELECT 1 FROM groupUser WHERE groupId = ? AND userId = ? AND status = 'accepted'`,
+    `SELECT 1 FROM groupuser WHERE groupId = ? AND userId = ? AND status = 'accepted'`,
     [groupId, userId]
   );
   if (!membership.length) return null;
@@ -252,7 +252,7 @@ async function deleteGroupById(groupId, userId) {
  */
 async function isUserInGroup(groupId, userId) {
   const [rows] = await pool.query(
-    `SELECT 1 FROM groupUser WHERE groupId = ? AND userId = ? AND status = 'accepted'`,
+    `SELECT 1 FROM groupuser WHERE groupId = ? AND userId = ? AND status = 'accepted'`,
     [groupId, userId]
   );
   return rows.length > 0;
