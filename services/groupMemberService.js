@@ -8,7 +8,7 @@ const { sendMail } = require("../utils/mailer");
 async function addgroupuser(groupId, invitedEmail, invitedBy) {
   // Fetch group creator
   const [groupRows] = await pool.query(
-    "SELECT createdBy FROM groupList WHERE groupId = ?",
+    "SELECT createdBy FROM grouplist WHERE groupId = ?",
     [groupId]
   );
   if (!groupRows[0]) throw new Error("Group not found");
@@ -146,7 +146,7 @@ async function removegroupuser(groupUserId, requesterId) {
   const [rows] = await pool.query(
     `SELECT g.createdBy 
      FROM groupuser gu 
-     JOIN groupList g ON gu.groupId = g.groupId 
+     JOIN grouplist g ON gu.groupId = g.groupId 
      WHERE gu.groupUserId = ?`,
     [groupUserId]
   );
@@ -164,7 +164,7 @@ async function updateMember(groupUserId, role, status, requesterId) {
   const [rows] = await pool.query(
     `SELECT g.createdBy 
      FROM groupuser gu 
-     JOIN groupList g ON gu.groupId = g.groupId 
+     JOIN grouplist g ON gu.groupId = g.groupId 
      WHERE gu.groupUserId = ?`,
     [groupUserId]
   );
@@ -202,7 +202,7 @@ async function getgroupusers(groupId, page = 1, search = "") {
       g.createdBy
     FROM groupuser gu
     LEFT JOIN user u ON gu.userId = u.userId
-    JOIN groupList g ON gu.groupId = g.groupId
+    JOIN grouplist g ON gu.groupId = g.groupId
     WHERE gu.groupId = ?
       AND (u.firstName LIKE ? OR u.lastName LIKE ? OR gu.invitedEmail LIKE ?)
     ORDER BY gu.invitedAt DESC
@@ -256,7 +256,7 @@ async function getInvitesForUser(userId, email) {
         gu.invitedAt,
         gu.joinedAt
      FROM groupuser gu
-     LEFT JOIN groupList g ON gu.groupId = g.groupId
+     LEFT JOIN grouplist g ON gu.groupId = g.groupId
      LEFT JOIN user u ON gu.invitedBy = u.userId
      WHERE gu.userId = ? OR gu.invitedEmail = ?
      ORDER BY gu.invitedAt DESC`,
