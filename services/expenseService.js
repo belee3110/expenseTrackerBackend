@@ -125,7 +125,7 @@ async function addExpense({
 
     // ✅ Validate group and optional date range
     const [[group]] = await conn.query(
-      `SELECT startDate, endDate FROM groupList WHERE groupId = ? AND deletedAt IS NULL`,
+      `SELECT startDate, endDate FROM grouplist WHERE groupId = ? AND deletedAt IS NULL`,
       [groupId]
     );
     if (!group) throw new Error("Group not found");
@@ -195,7 +195,7 @@ async function updateExpense({
     if (!expense) throw new Error("Expense not found");
 
     const [[group]] = await conn.query(
-      `SELECT startDate, endDate FROM groupList WHERE groupId = ?`,
+      `SELECT startDate, endDate FROM grouplist WHERE groupId = ?`,
       [expense.groupId]
     );
 
