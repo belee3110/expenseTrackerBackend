@@ -9,27 +9,26 @@ const app = express();
 
 // ✅ Environment Variables
 const PORT = process.env.PORT || 5000;
-const FRONTEND_URL =
-  process.env.FRONTEND_URL ||
-  "http://localhost:3000"; // fallback for local dev
-
-// ✅ Allowed production frontend URL (your Railway frontend)
+const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:3000";
 const PROD_FRONTEND = "https://expensetrackerfrontend-production.up.railway.app";
 
-// ✅ Smart CORS handler
+// ✅ Smart CORS Handler — works for local + Railway
 app.use(
   cors({
     origin: (origin, callback) => {
       if (!origin) return callback(null, true); // Allow Postman, curl, etc.
 
-      const allowed =
-        origin.includes("localhost") ||
-        origin.includes("proxy.rlwy.net") ||
-        origin.includes("up.railway.app") || // allow Railway deployments
-        origin === FRONTEND_URL ||
-        origin === PROD_FRONTEND;
+      const allowedOrigins = [
+        "http://localhost:3000",
+        PROD_FRONTEND,
+      ];
 
-      if (allowed) {
+      const isAllowed =
+        allowedOrigins.includes(origin) ||
+        /\.up\.railway\.app$/.test(origin) || // allow all Railway frontend subdomains
+        /\.proxy\.rlwy\.net(:\d+)?$/.test(origin); // allow all proxy Railway backend URLs
+
+      if (isAllowed) {
         console.log("✅ CORS Allowed:", origin);
         callback(null, true);
       } else {
@@ -42,6 +41,7 @@ app.use(
   })
 );
 
+// ✅ Middleware
 app.use(express.json());
 
 // ✅ Swagger UI
@@ -55,7 +55,7 @@ app.get("/", (req, res) => {
   res.send("🚀 Expense Tracker API running perfectly with HTTPS & CORS!");
 });
 
-// ✅ Start Server
+// ✅ Start Server Function
 const startServer = async () => {
   try {
     const connection = await pool.getConnection();
@@ -72,4 +72,5 @@ const startServer = async () => {
   }
 };
 
+// ✅ Start Server
 startServer();
