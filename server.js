@@ -13,6 +13,9 @@ const FRONTEND_URL =
   process.env.FRONTEND_URL ||
   "http://localhost:3000"; // fallback for local dev
 
+// ✅ Allowed production frontend URL (your Railway frontend)
+const PROD_FRONTEND = "https://expensetrackerfrontend-production.up.railway.app";
+
 // ✅ Smart CORS handler
 app.use(
   cors({
@@ -22,8 +25,9 @@ app.use(
       const allowed =
         origin.includes("localhost") ||
         origin.includes("proxy.rlwy.net") ||
-        origin.includes("up.railway.app") || // ✅ allow Railway domains
-        origin === FRONTEND_URL;
+        origin.includes("up.railway.app") || // allow Railway deployments
+        origin === FRONTEND_URL ||
+        origin === PROD_FRONTEND;
 
       if (allowed) {
         console.log("✅ CORS Allowed:", origin);
@@ -48,7 +52,7 @@ app.use("/api", appRoutes);
 
 // ✅ Health Check
 app.get("/", (req, res) => {
-  res.send("🚀 Expense Tracker API running perfectly!");
+  res.send("🚀 Expense Tracker API running perfectly with HTTPS & CORS!");
 });
 
 // ✅ Start Server
