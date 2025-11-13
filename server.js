@@ -9,26 +9,27 @@ const app = express();
 
 // ✅ Environment Variables
 const PORT = process.env.PORT || 5000;
-const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:3000";
+const FRONTEND_URL =
+  process.env.FRONTEND_URL ||
+  "http://localhost:3000"; // fallback for local dev
 
-// ✅ Smart CORS handler for Railway dynamic URLs
+// ✅ Smart CORS handler
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow local dev or tools without origin (e.g., Postman)
-      if (!origin) return callback(null, true);
+      if (!origin) return callback(null, true); // Allow Postman, curl, etc.
 
-      // Allow local frontend and Railway frontend
       const allowed =
         origin.includes("localhost") ||
-        origin.includes("proxy.rlwy.net") || // allow Railway proxy URLs
+        origin.includes("proxy.rlwy.net") ||
+        origin.includes("up.railway.app") || // ✅ allow Railway domains
         origin === FRONTEND_URL;
 
       if (allowed) {
-        console.log("✅ Allowed by CORS:", origin);
+        console.log("✅ CORS Allowed:", origin);
         callback(null, true);
       } else {
-        console.warn("❌ Blocked by CORS:", origin);
+        console.warn("❌ CORS Blocked:", origin);
         callback(new Error("Not allowed by CORS"));
       }
     },
@@ -39,15 +40,15 @@ app.use(
 
 app.use(express.json());
 
-// ✅ Swagger
+// ✅ Swagger UI
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
-// ✅ Routes
+// ✅ API Routes
 app.use("/api", appRoutes);
 
 // ✅ Health Check
 app.get("/", (req, res) => {
-  res.send("Expense Tracker API is working perfectly 🚀");
+  res.send("🚀 Expense Tracker API running perfectly!");
 });
 
 // ✅ Start Server
