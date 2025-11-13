@@ -1,5 +1,5 @@
 const express = require("express");
-const { register, login , getUser,updateUserController} = require("../controllers/authController");
+const { register, login , getUser,updateUserController,refreshToken} = require("../controllers/authController");
 const { requestOtp, verifyOtp, resetPassword } = require("../controllers/passwordResetController");
 const { authenticateToken } = require("../middlewares/authMiddleware");
 
@@ -224,5 +224,6 @@ router.post("/reset", resetPassword);
 
 router.get("/user/:userId", authenticateToken, getUser);
 router.put("/user/:userId",authenticateToken, updateUserController);
+router.post("/refresh", refreshToken); 
 
 module.exports = router;
