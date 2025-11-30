@@ -1,22 +1,30 @@
+// server.js
 const express = require("express");
 const cors = require("cors");
 const pool = require("./config/db");
 const swaggerUi = require("swagger-ui-express");
 const swaggerSpec = require("./utils/swagger");
-const appRoutes = require("./routes/appRoutes.js");
+const appRoutes = require("./routes/appRoutes");
+
+const logger = require("./utils/logger");
+const { connectMongo, checkMongoConnection } = require("./config/mongo");
 
 const app = express();
 
-// ✅ Environment Variables
+// --------------------------------------------------
+// 🌍 Environment Variables
+// --------------------------------------------------
 const PORT = process.env.PORT || 5000;
-const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:3000";
+
 const PROD_FRONTEND = "https://expensetrackerfrontend-production.up.railway.app";
 
-// ✅ Smart CORS Handler — works for local + Railway
+// --------------------------------------------------
+// 🔐 Smart CORS Handler for Railway HTTPS
+// --------------------------------------------------
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin) return callback(null, true); // Allow Postman, curl, etc.
+      if (!origin) return callback(null, true);
 
       const allowedOrigins = [
         "http://localhost:3000",
@@ -25,14 +33,14 @@ app.use(
 
       const isAllowed =
         allowedOrigins.includes(origin) ||
-        /\.up\.railway\.app$/.test(origin) || // allow all Railway frontend subdomains
-        /\.proxy\.rlwy\.net(:\d+)?$/.test(origin); // allow all proxy Railway backend URLs
+        /\.up\.railway\.app$/.test(origin) ||
+        /\.proxy\.rlwy\.net(:\d+)?$/.test(origin);
 
       if (isAllowed) {
-        console.log("✅ CORS Allowed:", origin);
+        logger.info(`CORS Allowed: ${origin}`);
         callback(null, true);
       } else {
-        console.warn("❌ CORS Blocked:", origin);
+        logger.warn(`CORS Blocked: ${origin}`);
         callback(new Error("Not allowed by CORS"));
       }
     },
@@ -41,36 +49,76 @@ app.use(
   })
 );
 
-// ✅ Middleware
+// --------------------------------------------------
+// 🧩 Middleware
+// --------------------------------------------------
 app.use(express.json());
 
-// ✅ Swagger UI
+// --------------------------------------------------
+// 📘 Swagger
+// --------------------------------------------------
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
-// ✅ API Routes
+// --------------------------------------------------
+// 🔗 API Routes
+// --------------------------------------------------
 app.use("/api", appRoutes);
 
-// ✅ Health Check
-app.get("/", (req, res) => {
-  res.send("🚀 Expense Tracker API running perfectly with HTTPS & CORS!");
-});
+// --------------------------------------------------
+// ❤️ Health Check Endpoint
+// --------------------------------------------------
+app.get("/health", async (req, res) => {
+  // ---- MySQL Check ----
+  let mysqlStatus = "disconnected";
 
-// ✅ Start Server Function
-const startServer = async () => {
   try {
     const connection = await pool.getConnection();
-    console.log("🟢 MySQL connected successfully");
+    connection.release();
+    mysqlStatus = "connected";
+  } catch (err) {
+    mysqlStatus = "error: " + err.message;
+  }
+
+  // ---- MongoDB Check ----
+  const mongoStatus = checkMongoConnection() ? "connected" : "disconnected";
+
+  return res.json({
+    status: "ok",
+    mysql: mysqlStatus,
+    mongo: mongoStatus,
+    uptime: process.uptime() + " seconds",
+    timestamp: new Date(),
+  });
+});
+
+// --------------------------------------------------
+// 🚀 START SERVER + DATABASE VALIDATION
+// --------------------------------------------------
+const startServer = async () => {
+  try {
+    // 🔵 MONGO CONNECT
+    await connectMongo();
+
+    if (!checkMongoConnection()) {
+      logger.error("❌ MongoDB Health Check Failed");
+      process.exit(1);
+    }
+    logger.info("MongoDB Connected Successfully");
+
+    // 🟢 MYSQL CONNECT
+    const connection = await pool.getConnection();
+    logger.info("MySQL Connected Successfully");
     connection.release();
 
+    // 🚀 START APP
     app.listen(PORT, () => {
-      console.log(`🚀 Server running on port ${PORT}`);
-      console.log(`📘 Swagger docs: http://localhost:${PORT}/api-docs`);
+      logger.info(`🚀 Server running on port ${PORT}`);
+      logger.info(`📘 Swagger Docs → http://localhost:${PORT}/api-docs`);
     });
   } catch (error) {
-    console.error("❌ App Start Failed:", error.message);
+    logger.error("❌ App Startup Failed: " + error.message);
     process.exit(1);
   }
 };
 
-// ✅ Start Server
 startServer();

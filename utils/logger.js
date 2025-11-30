@@ -1,4 +1,5 @@
 const pino = require("pino");
+const { saveLog } = require("./mongoLogger");
 
 const logger = pino({
   transport: {
@@ -9,6 +10,16 @@ const logger = pino({
       ignore: "pid,hostname",
     },
   },
+});
+
+// Also save logs to MongoDB
+["info", "warn", "error"].forEach((level) => {
+  const original = logger[level].bind(logger);
+
+  logger[level] = (msg, meta = {}) => {
+    original(msg, meta);
+    saveLog(level, msg, meta);
+  };
 });
 
 module.exports = logger;
