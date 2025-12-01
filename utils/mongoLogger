@@ -1,4 +1,4 @@
-// utils/logger.js
+// utils/mongoLogger.js
 const mongoose = require("mongoose");
 
 // -----------------------------
@@ -12,31 +12,25 @@ const logSchema = new mongoose.Schema({
   },
   msg: { type: String, required: true },
   time: { type: Date, default: Date.now },
-  endpoint: { type: String },
-  method: { type: String },
-  ip: { type: String },
-  meta: { type: mongoose.Schema.Types.Mixed },
+  endpoint: String,
+  method: String,
+  ip: String,
+  meta: mongoose.Schema.Types.Mixed,
 });
 
-// -----------------------------
-// 2️⃣ Create Model
-// -----------------------------
-const Log = mongoose.model("Log", logSchema, "logs"); // explicitly use 'logs' collection
+const Log = mongoose.model("Log", logSchema, "logs");
 
 // -----------------------------
-// 3️⃣ MongoDB Connection
+// 2️⃣ Mongo Connection
 // -----------------------------
-const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/expense_tracker";
+const MONGO_URI =
+  process.env.MONGO_URI || "mongodb://127.0.0.1:27017/expense_tracker";
 
 const connectMongo = async () => {
   try {
-    if (mongoose.connection.readyState === 1) return; // already connected
+    if (mongoose.connection.readyState === 1) return;
 
-    await mongoose.connect(MONGO_URI, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-      tls: false, // disable TLS for local MongoDB
-    });
+    await mongoose.connect(MONGO_URI);
 
     console.log("📦 MongoDB connected for logging");
   } catch (err) {
@@ -45,7 +39,7 @@ const connectMongo = async () => {
 };
 
 // -----------------------------
-// 4️⃣ Save Log Function
+// 3️⃣ Save Log
 // -----------------------------
 const saveLog = async (level, msg, meta = {}) => {
   try {
@@ -54,19 +48,19 @@ const saveLog = async (level, msg, meta = {}) => {
       return;
     }
 
-    const log = new Log({
+    const logEntry = new Log({
       level,
       msg,
-      ...meta, // endpoint, method, ip, etc
+      endpoint: meta.endpoint,
+      method: meta.method,
+      ip: meta.ip,
+      meta, // full metadata stored
     });
 
-    await log.save();
+    await logEntry.save();
   } catch (err) {
     console.error("❌ Failed to Save Log:", err.message);
   }
 };
 
-// -----------------------------
-// 5️⃣ Export
-// -----------------------------
 module.exports = { connectMongo, saveLog };

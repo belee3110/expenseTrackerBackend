@@ -6,10 +6,10 @@ const {
   getExpenseUsers,
   getGroupExpenseSummary,
   logActivity,
-
 } = require("../services/expenseService");
 
 const db = require("../config/db");
+const logger = require("../utils/logger");
 
 // ============================================================
 // 🧾 ADD EXPENSE
@@ -29,11 +29,13 @@ async function addExpenseController(req, res) {
     } = req.body;
 
     if (!groupId || !title || !amount || !paidBy || !expenseDate) {
+      logger.warn("Add Expense - Missing fields", { body: req.body });
       return res.status(400).json({ error: "Missing required fields" });
     }
 
     const numericAmount = parseFloat(amount);
     if (isNaN(numericAmount) || numericAmount <= 0) {
+      logger.warn("Add Expense - Invalid amount", { amount });
       return res.status(400).json({ error: "Invalid amount value" });
     }
 
@@ -49,13 +51,13 @@ async function addExpenseController(req, res) {
       expenseDate,
     });
 
-    console.log("[addExpenseController] ✅ Expense added successfully:", expense.expenseId);
+    logger.info("Expense added", { expenseId: expense.expenseId });
 
     // 🟢 Log activity
     await logActivity({
       entityId: expense.expenseId,
       tableName: "expense",
-      userId: paidBy, // or req.user.userId if JWT auth is used
+      userId: paidBy,
       type: "created",
       newJson: expense,
       ipAddress: req.ip || null,
@@ -63,7 +65,7 @@ async function addExpenseController(req, res) {
 
     res.status(201).json(expense);
   } catch (err) {
-    console.error("[addExpenseController] ❌ Error:", err.message);
+    logger.error("Add Expense Error", { error: err.message });
     res.status(400).json({ error: err.message });
   }
 }
@@ -86,19 +88,21 @@ async function updateExpenseController(req, res) {
     } = req.body;
 
     if (!expenseId) {
+      logger.warn("Update Expense - Expense ID missing");
       return res.status(400).json({ error: "Expense ID is required" });
     }
 
     if (!title || !amount || !paidBy || !expenseDate) {
+      logger.warn("Update Expense - Missing fields", { body: req.body });
       return res.status(400).json({ error: "Missing required fields" });
     }
 
     const numericAmount = parseFloat(amount);
     if (isNaN(numericAmount) || numericAmount <= 0) {
+      logger.warn("Update Expense - Invalid amount", { amount });
       return res.status(400).json({ error: "Invalid amount value" });
     }
 
-    // 🔹 Fetch old record before update
     const oldExpense = await getExpenseUsers(expenseId);
 
     const expense = await updateExpense({
@@ -113,9 +117,8 @@ async function updateExpenseController(req, res) {
       expenseDate,
     });
 
-    console.log("[updateExpenseController] ✅ Expense updated:", expense.expenseId);
+    logger.info("Expense updated", { expenseId });
 
-    // 🟡 Log activity
     await logActivity({
       entityId: expense.expenseId,
       tableName: "expense",
@@ -128,7 +131,7 @@ async function updateExpenseController(req, res) {
 
     res.status(200).json(expense);
   } catch (err) {
-    console.error("[updateExpenseController] ❌ Error:", err.message);
+    logger.error("Update Expense Error", { error: err.message });
     res.status(400).json({ error: err.message });
   }
 }
@@ -139,15 +142,17 @@ async function updateExpenseController(req, res) {
 async function deleteExpenseController(req, res) {
   try {
     const { expenseId } = req.params;
-    if (!expenseId) return res.status(400).json({ error: "Expense ID required" });
+    if (!expenseId) {
+      logger.warn("Delete Expense - Expense ID missing");
+      return res.status(400).json({ error: "Expense ID required" });
+    }
 
-    // 🔹 Fetch old record before delete
     const oldExpense = await getExpenseUsers(expenseId);
 
     const result = await deleteExpense(expenseId);
-    console.log("[deleteExpenseController] ✅ Expense deleted:", expenseId);
 
-    // 🔴 Log activity
+    logger.info("Expense deleted", { expenseId });
+
     await logActivity({
       entityId: expenseId,
       tableName: "expense",
@@ -159,7 +164,7 @@ async function deleteExpenseController(req, res) {
 
     res.status(200).json(result);
   } catch (err) {
-    console.error("[deleteExpenseController] ❌ Error:", err.message);
+    logger.error("Delete Expense Error", { error: err.message });
     res.status(400).json({ error: err.message });
   }
 }
@@ -175,48 +180,64 @@ async function getExpensesByGroupController(req, res) {
     const search = req.query.search ? req.query.search.trim() : "";
 
     if (!groupId) {
+      logger.warn("Get Expenses By Group - Group ID missing");
       return res.status(400).json({ error: "Group ID is required" });
     }
 
     const data = await getExpensesByGroupId(groupId, page, limit, search);
-    console.log(
-      `[getExpensesByGroupController] ✅ ${data.expenses.length} expenses fetched for groupId ${groupId}`
-    );
-    res.status(200).json(data);
+
+    logger.info("Expenses fetched", {
+      groupId,
+      count: data.expenses.length,
+    });
+
+    res.json(data);
   } catch (err) {
-    console.error("[getExpensesByGroupController] ❌ Error:", err.message);
+    logger.error("Get Expenses By Group Error", { error: err.message });
     res.status(400).json({ error: err.message });
   }
 }
 
 // ============================================================
-// 📊 GET EXPENSE BY ID (with splits)
+// 📊 GET EXPENSE BY ID
 // ============================================================
 async function getExpenseByIdController(req, res) {
   try {
     const { expenseId } = req.params;
-    if (!expenseId) return res.status(400).json({ error: "Expense ID is required" });
+    if (!expenseId) {
+      logger.warn("Get Expense By ID - ID missing");
+      return res.status(400).json({ error: "Expense ID is required" });
+    }
 
     const expense = await getExpenseUsers(expenseId);
-    res.status(200).json(expense);
+
+    logger.info("Expense fetched", { expenseId });
+
+    res.json(expense);
   } catch (err) {
-    console.error("[getExpenseByIdController] ❌ Error:", err.message);
+    logger.error("Get Expense By ID Error", { error: err.message });
     res.status(404).json({ error: err.message });
   }
 }
 
 // ============================================================
-// 📈 GET GROUP EXPENSE SUMMARY
+// 📈 GROUP SUMMARY
 // ============================================================
 async function getGroupExpenseSummaryController(req, res) {
   try {
     const { groupId } = req.params;
-    if (!groupId) return res.status(400).json({ error: "Group ID is required" });
+    if (!groupId) {
+      logger.warn("Get Group Summary - Group ID missing");
+      return res.status(400).json({ error: "Group ID is required" });
+    }
 
     const summary = await getGroupExpenseSummary(groupId);
-    res.status(200).json(summary);
+
+    logger.info("Group summary fetched", { groupId });
+
+    res.json(summary);
   } catch (err) {
-    console.error("[getGroupExpenseSummaryController] ❌ Error:", err.message);
+    logger.error("Group Summary Error", { error: err.message });
     res.status(400).json({ error: err.message });
   }
 }
